@@ -1,0 +1,60 @@
+name: Apply Prod Infrastructure
+
+on:
+  workflow_dispatch:
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  terraform-apply:
+    runs-on: ubuntu-latest
+    # Requires manual approval if you configure this environment with
+    # required reviewers under Settings > Environments. Recommended, since
+    # this job uses a broad/admin-level static credential.
+    environment: prod-apply
+    permissions:
+      contents: read
+
+    defaults:
+      run:
+        working-directory: environments/prod
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # Static credentials on purpose - this is the very apply that
+          # creates the GitHub OIDC role (faraday-dc2-github-actions-role),
+          # so that role can't be used yet. Retire/deactivate this key
+          # after the first successful apply; subsequent changes can be
+          # made using the OIDC role instead.
+          aws-access-key-id: ${{ secrets.PROD_APPLY_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PROD_APPLY_AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.5"
+
+      - name: Terraform init
+        run: terraform init -backend-config=backend.conf
+
+      - name: Terraform plan
+        run: terraform plan -out=tfplan
+
+      - name: Terraform apply
+        run: terraform apply -auto-approve tfplan
+
+      - name: Print outputs
+        run: |
+          {
+            echo "## environments/prod outputs"
+            echo '```'
+            terraform output
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
