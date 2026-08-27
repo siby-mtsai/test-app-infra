@@ -1,0 +1,71 @@
+name: Bootstrap Terraform Backend
+
+on:
+  workflow_dispatch:
+
+env:
+  AWS_REGION: ap-south-1
+  TF_STATE_BUCKET: faraday-dc2-tfstate      # must match bootstrap/terraform.tfvars
+  STATE_BACKUP_KEY: bootstrap/terraform.tfstate
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    # Requires manual approval if you configure this environment with
+    # required reviewers under Settings > Environments. Recommended, since
+    # this job uses static credentials rather than a scoped OIDC role.
+    environment: bootstrap
+    permissions:
+      contents: read
+
+    defaults:
+      run:
+        working-directory: bootstrap
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # Static credentials on purpose - the OIDC role this repo
+          # otherwise uses (faraday-dc2-github-actions-role) is created by
+          # environments/prod, which depends on this bootstrap step running
+          # first. Use a narrowly-scoped IAM user here (see README).
+          aws-access-key-id: ${{ secrets.BOOTSTRAP_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.BOOTSTRAP_AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.5"
+
+      - name: Restore previous state (if the bucket already exists)
+        run: |
+          aws s3 cp "s3://${TF_STATE_BUCKET}/${STATE_BACKUP_KEY}" terraform.tfstate || \
+            echo "No existing state backup found - assuming first run."
+
+      - name: Terraform init
+        run: terraform init
+
+      - name: Terraform plan
+        run: terraform plan -out=tfplan
+
+      - name: Terraform apply
+        run: terraform apply -auto-approve tfplan
+
+      - name: Back up state to S3
+        run: |
+          aws s3 cp terraform.tfstate "s3://${TF_STATE_BUCKET}/${STATE_BACKUP_KEY}" \
+            --sse AES256
+
+      - name: Print backend config for environments/prod
+        run: |
+          {
+            echo "## Backend config for environments/prod/backend.conf"
+            echo '```hcl'
+            terraform output -raw backend_config_snippet
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
