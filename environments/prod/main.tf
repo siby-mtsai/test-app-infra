@@ -139,7 +139,8 @@ module "server_service" {
   log_group_name = module.ecs_cluster.server_log_group_name
 
   service_discovery_namespace_id = aws_service_discovery_private_dns_namespace.internal.id
-
+  enable_service_discovery       = true
+  
   tags = local.common_tags
 }
 

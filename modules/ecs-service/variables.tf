@@ -89,9 +89,15 @@ variable "health_check_grace_period_seconds" {
 }
 
 variable "service_discovery_namespace_id" {
-  description = "Cloud Map private DNS namespace ID to register this service in. Leave null to skip service discovery."
+  description = "Cloud Map private DNS namespace ID to register this service in. Only used when enable_service_discovery is true."
   type        = string
   default     = null
+}
+
+variable "enable_service_discovery" {
+  description = "Whether to register this service with Cloud Map. Must be a literal true/false (not derived from a resource attribute), since it drives a count that Terraform needs to know before apply."
+  type        = bool
+  default     = false
 }
 
 variable "enable_execute_command" {
