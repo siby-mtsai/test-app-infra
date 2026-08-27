@@ -29,13 +29,18 @@ data "aws_iam_openid_connect_provider" "github" {
 locals {
   oidc_provider_arn = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
 
-  # Build the list of allowed subjects, one per repo x branch, e.g.
-  # repo:my-org/faraday-client:ref:refs/heads/main
-  # repo:my-org/faraday-server:ref:refs/heads/main
+  # Build the list of allowed subjects, one per repo x branch, using GitHub's
+  # immutable subject claim format (owner_id/repo_id embedded via @), e.g.
+  # repo:my-org@289246371/faraday-server@1348141600:ref:refs/heads/main
+  # Map each repo name to its numeric GitHub repo ID here.
+  github_repo_ids = {
+    "test-app-server" = "1348141600"
+  }
+
   allowed_subjects = flatten([
     for repo in var.github_repos : [
       for branch in var.github_branches :
-      "repo:${var.github_org}/${repo}:ref:refs/heads/${branch}"
+      "repo:${var.github_org}@${var.github_org_id}/${repo}@${local.github_repo_ids[repo]}:ref:refs/heads/${branch}"
     ]
   ])
 }

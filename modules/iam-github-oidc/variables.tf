@@ -1,3 +1,8 @@
+variable "github_org_id" {
+  description = "Numeric GitHub organization/owner ID, used for the immutable OIDC subject claim format (e.g. \"289246371\")"
+  type        = string
+}
+
 variable "project_name" {
   description = "Project name used for naming and tagging"
   type        = string

@@ -157,3 +157,8 @@ variable "create_oidc_provider" {
   type        = bool
   default     = true
 }
+
+variable "github_org_id" {
+  description = "Numeric GitHub organization/owner ID (for immutable OIDC subject claim format)"
+  type        = string
+}

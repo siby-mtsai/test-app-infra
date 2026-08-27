@@ -140,7 +140,7 @@ module "server_service" {
 
   service_discovery_namespace_id = aws_service_discovery_private_dns_namespace.internal.id
   enable_service_discovery       = true
-  
+
   tags = local.common_tags
 }
 
@@ -152,6 +152,7 @@ module "github_oidc" {
 
   project_name         = var.project_name
   github_org           = var.github_org
+  github_org_id        = var.github_org_id
   github_repos         = var.github_repos
   github_branches      = var.github_branches
   create_oidc_provider = var.create_oidc_provider
