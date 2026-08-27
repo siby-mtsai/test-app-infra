@@ -32,6 +32,6 @@ server_desired_count     = 2
 # GitHub Actions OIDC - update these to match your repos
 github_org           = "siby-mtsai"
 github_org_id        = "289246371"
-github_repos         = ["test-app-client", "test-app-server"]
+github_repos         = ["test-app-server"]
 github_branches      = ["main"]
 create_oidc_provider = true
