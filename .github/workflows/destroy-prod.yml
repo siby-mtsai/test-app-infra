@@ -1,0 +1,66 @@
+name: Destroy Prod Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "destroy" to confirm you want to tear down all prod infrastructure'
+        required: true
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  terraform-destroy:
+    runs-on: ubuntu-latest
+    # Same required-reviewers protection as prod-apply is strongly
+    # recommended here too - this is a destructive, irreversible action.
+    environment: prod-apply
+    permissions:
+      contents: read
+
+    defaults:
+      run:
+        working-directory: environments/prod
+
+    steps:
+      - name: Verify confirmation input
+        run: |
+          if [ "${{ github.event.inputs.confirm }}" != "destroy" ]; then
+            echo "Confirmation text did not match 'destroy'. Aborting."
+            exit 1
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # Use the OIDC role for routine changes. Only fall back to the
+          # static PROD_APPLY_* keys (as in apply-prod.yml) if the OIDC
+          # role itself is one of the things being destroyed.
+          role-to-assume: arn:aws:iam::460442983432:role/faraday-dc2-github-actions-role
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.5"
+
+      - name: Terraform init
+        run: terraform init -backend-config=backend.conf
+
+      - name: Terraform plan (destroy)
+        run: terraform plan -destroy -out=tfplan
+
+      - name: Terraform destroy
+        run: terraform apply -auto-approve tfplan
+
+      - name: Print summary
+        if: always()
+        run: |
+          {
+            echo "## environments/prod destroy"
+            echo "Triggered by: ${{ github.actor }}"
+          } >> "$GITHUB_STEP_SUMMARY"
