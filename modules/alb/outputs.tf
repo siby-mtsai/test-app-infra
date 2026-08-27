@@ -12,3 +12,8 @@ output "target_group_arn" {
   description = "ARN of the client target group"
   value       = aws_lb_target_group.client.arn
 }
+
+output "server_target_group_arn" {
+  description = "ARN of the server target group"
+  value       = aws_lb_target_group.server.arn
+}

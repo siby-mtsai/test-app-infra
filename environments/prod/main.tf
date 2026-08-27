@@ -75,13 +75,15 @@ module "ecs_cluster" {
 module "alb" {
   source = "../../modules/alb"
 
-  project_name       = var.project_name
-  vpc_id             = module.vpc.vpc_id
-  public_subnet_ids  = module.vpc.public_subnet_ids
-  alb_sg_id          = module.security_groups.alb_sg_id
-  target_port        = var.client_container_port
-  health_check_path  = var.client_health_check_path
-  tags               = local.common_tags
+  project_name             = var.project_name
+  vpc_id                   = module.vpc.vpc_id
+  public_subnet_ids        = module.vpc.public_subnet_ids
+  alb_sg_id                = module.security_groups.alb_sg_id
+  target_port              = var.client_container_port
+  health_check_path        = var.client_health_check_path
+  server_target_port       = var.server_container_port
+  server_health_check_path = "/health"
+  tags                     = local.common_tags
 }
 
 # -----------------------------------------------------------------------------
@@ -138,6 +140,7 @@ module "server_service" {
   assign_public_ip    = false
 
   log_group_name = module.ecs_cluster.server_log_group_name
+  target_group_arn = module.alb.server_target_group_arn
 
   service_discovery_namespace_id = aws_service_discovery_private_dns_namespace.internal.id
   enable_service_discovery       = true

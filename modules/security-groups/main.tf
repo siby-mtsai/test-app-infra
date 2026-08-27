@@ -81,6 +81,14 @@ resource "aws_security_group" "server_service" {
     security_groups = [aws_security_group.client_service.id]
   }
 
+  ingress {
+    description     = "From ALB (public API routes)"
+    from_port       = var.server_container_port
+    to_port         = var.server_container_port
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+
   egress {
     description = "Allow all outbound"
     from_port   = 0
