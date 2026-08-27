@@ -35,6 +35,7 @@ locals {
   # Map each repo name to its numeric GitHub repo ID here.
   github_repo_ids = {
     "test-app-server" = "1348141600"
+    "test-app-client" = "1348140851"
   }
 
   allowed_subjects = flatten([
