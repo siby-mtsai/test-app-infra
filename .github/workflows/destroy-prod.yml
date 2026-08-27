@@ -24,15 +24,16 @@ jobs:
         working-directory: environments/prod
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
       - name: Verify confirmation input
+        working-directory: .
         run: |
           if [ "${{ github.event.inputs.confirm }}" != "destroy" ]; then
             echo "Confirmation text did not match 'destroy'. Aborting."
             exit 1
           fi
-
-      - name: Checkout code
-        uses: actions/checkout@v4
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
