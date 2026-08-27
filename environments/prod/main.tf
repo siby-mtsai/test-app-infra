@@ -53,9 +53,10 @@ resource "aws_service_discovery_private_dns_namespace" "internal" {
 module "ecr" {
   source = "../../modules/ecr"
 
-  project_name = var.project_name
-  repositories = var.ecr_repositories
-  tags         = local.common_tags
+  project_name         = var.project_name
+  repositories         = var.ecr_repositories
+  image_tag_mutability = "MUTABLE"
+  tags                 = local.common_tags
 }
 
 # -----------------------------------------------------------------------------
