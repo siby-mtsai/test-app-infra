@@ -142,6 +142,13 @@ module "server_service" {
   log_group_name = module.ecs_cluster.server_log_group_name
   target_group_arn = module.alb.server_target_group_arn
 
+  environment = [
+    {
+      name  = "PORT"
+      value = tostring(var.server_container_port)
+    }
+  ]
+
   service_discovery_namespace_id = aws_service_discovery_private_dns_namespace.internal.id
   enable_service_discovery       = true
 
