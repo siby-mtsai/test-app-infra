@@ -18,7 +18,6 @@ jobs:
     environment: prod-apply
     permissions:
       contents: read
-      id-token: write
 
     defaults:
       run:
@@ -39,10 +38,13 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          # Use the OIDC role for routine changes. Only fall back to the
-          # static PROD_APPLY_* keys (as in apply-prod.yml) if the OIDC
-          # role itself is one of the things being destroyed.
-          role-to-assume: arn:aws:iam::460442983432:role/faraday-dc2-github-actions-role
+          # Static credentials on purpose - this destroy deletes the
+          # github_oidc module's role (faraday-dc2-github-actions-role) as
+          # part of tearing down the stack, so the job can't authenticate
+          # with that same role (it would be deleting itself mid-run). Use
+          # the same static PROD_APPLY_* keys apply-prod.yml uses.
+          aws-access-key-id: ${{ secrets.PROD_APPLY_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PROD_APPLY_AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Setup Terraform
